@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Pagos - Distribuidos</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', monospace; background: #0a0e17; color: #c9d1d9; min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #161b22, #0d1117); border-bottom: 1px solid #30363d; padding: 20px 30px; display: flex; align-items: center; gap: 20px; }
+        .header h1 { font-size: 1.3em; color: #58a6ff; }
+        .header .badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75em; font-weight: 600; }
+        .badge-closed { background: #0d4429; color: #3fb950; border: 1px solid #238636; }
+        .badge-open { background: #490202; color: #f85149; border: 1px solid #da3633; }
+        .badge-half { background: #3d2e00; color: #d29922; border: 1px solid #9e6a03; }
+        .container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px 30px; max-width: 1400px; margin: 0 auto; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+        .card-header { padding: 12px 16px; background: #0d1117; border-bottom: 1px solid #30363d; font-weight: 600; color: #8b949e; font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; }
+        .card-body { padding: 16px; }
+        .full-width { grid-column: 1 / -1; }
+        .btn { padding: 10px 20px; border: 1px solid #30363d; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.9em; transition: all 0.2s; }
+        .btn-primary { background: #238636; color: #fff; border-color: #2ea043; }
+        .btn-primary:hover { background: #2ea043; }
+        .btn-danger { background: #da3633; color: #fff; border-color: #f85149; }
+        .btn-danger:hover { background: #f85149; }
+        .btn-secondary { background: #21262d; color: #c9d1d9; }
+        .btn-secondary:hover { background: #30363d; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .request-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+        .request-bar input { flex: 1; padding: 10px 14px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; font-family: inherit; font-size: 0.9em; }
+        .request-bar input:focus { outline: none; border-color: #58a6ff; }
+        .response-box { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 14px; min-height: 80px; max-height: 300px; overflow-y: auto; font-size: 0.85em; white-space: pre-wrap; word-break: break-all; }
+        .response-box.success { border-color: #238636; }
+        .response-box.error { border-color: #da3633; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .dot-online { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+        .dot-offline { background: #f85149; box-shadow: 0 0 6px #f85149; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th { text-align: left; padding: 8px 12px; background: #0d1117; color: #8b949e; border-bottom: 1px solid #30363d; font-weight: 600; }
+        td { padding: 8px 12px; border-bottom: 1px solid #21262d; }
+        tr:hover td { background: #1c2128; }
+        .tag { padding: 2px 8px; border-radius: 4px; font-size: 0.8em; font-weight: 600; }
+        .tag-closed { background: #0d4429; color: #3fb950; }
+        .tag-open { background: #490202; color: #f85149; }
+        .tag-half { background: #3d2e00; color: #d29922; }
+        .tag-online { background: #0d4429; color: #3fb950; }
+        .tag-offline { background: #490202; color: #f85149; }
+        .log-entry { padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 0.85em; }
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: #8b949e; margin-right: 8px; }
+        .log-state { font-weight: 600; margin-right: 8px; }
+        .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #30363d; border-top-color: #58a6ff; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 6px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px; text-align: center; }
+        .stat-value { font-size: 1.8em; font-weight: 700; color: #58a6ff; }
+        .stat-label { font-size: 0.75em; color: #8b949e; margin-top: 4px; text-transform: uppercase; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Sistema de Pagos Distribuidos</h1>
+        <span id="cb-badge" class="badge badge-closed">CLOSED</span>
+        <span style="flex:1"></span>
+        <span style="color:#8b949e;font-size:0.8em">Orquestador :8081 | Balanceador :8080 | Backends :9001-9003</span>
+    </div>
+
+    <div class="container">
+        <div class="card full-width">
+            <div class="card-header">Enviar Peticion</div>
+            <div class="card-body">
+                <div class="request-bar">
+                    <input type="text" id="req-path" value="/pagos" placeholder="Ruta (ej: /pagos, /pagos/123)">
+                    <button class="btn btn-primary" onclick="sendRequest()">Enviar</button>
+                    <button class="btn btn-secondary" onclick="sendMultiple(6)">x6</button>
+                    <button class="btn btn-danger" onclick="sendMultiple(10)">Forzar OPEN</button>
+                </div>
+                <div id="response" class="response-box">Esperando peticion...</div>
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <div class="stats">
+                <div class="stat"><div class="stat-value" id="stat-requests">0</div><div class="stat-label">Peticiones</div></div>
+                <div class="stat"><div class="stat-value" id="stat-success">0</div><div class="stat-label">Exitosas</div></div>
+                <div class="stat"><div class="stat-value" id="stat-failures">0</div><div class="stat-label">Fallos</div></div>
+                <div class="stat"><div class="stat-value" id="stat-cb">CLOSED</div><div class="stat-label">Circuit Breaker</div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Nodos (estado_nodos)</div>
+            <div class="card-body">
+                <table>
+                    <thead><tr><th>Nombre</th><th>Host:Puerto</th><th>Estado</th><th>Ultima Revision</th></tr></thead>
+                    <tbody id="nodos-table"><tr><td colspan="4">Cargando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Circuit Log (circuit_log)</div>
+            <div class="card-body" id="circuit-log" style="max-height:300px;overflow-y:auto">
+                Cargando...
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <div class="card-header">Historial de Peticiones</div>
+            <div class="card-body" id="history" style="max-height:250px;overflow-y:auto;font-size:0.85em">
+                <div style="color:#8b949e">Sin peticiones aun</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stats = { requests: 0, success: 0, failures: 0 };
+        const API = '/api';
+
+        async function sendRequest(path) {
+            const reqPath = path || document.getElementById('req-path').value;
+            const proxyUrl = '/proxy' + (reqPath === '/pagos' ? '' : reqPath);
+            const t0 = performance.now();
+            const respBox = document.getElementById('response');
+            respBox.className = 'response-box';
+            respBox.innerHTML = '<span class="spinner"></span> Enviando a ' + reqPath + '...';
+
+            try {
+                const resp = await fetch(proxyUrl);
+                const ms = Math.round(performance.now() - t0);
+                const text = await resp.text();
+                let json;
+                try { json = JSON.parse(text); } catch(e) { json = null; }
+
+                stats.requests++;
+                if (resp.status >= 200 && resp.status < 400) stats.success++;
+                else stats.failures++;
+                updateStats();
+
+                respBox.className = 'response-box ' + (resp.status < 400 ? 'success' : 'error');
+                respBox.innerHTML = '<strong style="color:' + (resp.status < 400 ? '#3fb950' : '#f85149') + '">HTTP ' + resp.status + '</strong>  (' + ms + 'ms)\n\n' + (json ? JSON.stringify(json, null, 2) : text);
+
+                addHistory(reqPath, resp.status, ms);
+            } catch(e) {
+                stats.requests++;
+                stats.failures++;
+                updateStats();
+                respBox.className = 'response-box error';
+                respBox.innerHTML = '<strong style="color:#f85149">ERROR DE CONEXION</strong>\n\n' + e.message;
+                addHistory(reqPath, 'ERR', 0);
+            }
+            refreshAll();
+        }
+
+        async function sendMultiple(n) {
+            for (let i = 0; i < n; i++) {
+                await sendRequest();
+                await new Promise(r => setTimeout(r, 300));
+            }
+        }
+
+        function addHistory(path, status, ms) {
+            const div = document.getElementById('history');
+            if (div.querySelector('div[style]')) div.innerHTML = '';
+            const color = (typeof status === 'number' && status < 400) ? '#3fb950' : '#f85149';
+            const entry = document.createElement('div');
+            entry.style.cssText = 'padding:4px 0;border-bottom:1px solid #21262d';
+            entry.innerHTML = '<span style="color:#8b949e">' + new Date().toLocaleTimeString() + '</span> <span style="color:#58a6ff">' + path + '</span> <span style="color:' + color + '">HTTP ' + status + '</span> <span style="color:#8b949e">' + ms + 'ms</span>';
+            div.prepend(entry);
+        }
+
+        function updateStats() {
+            document.getElementById('stat-requests').textContent = stats.requests;
+            document.getElementById('stat-success').textContent = stats.success;
+            document.getElementById('stat-failures').textContent = stats.failures;
+        }
+
+        async function refreshStatus() {
+            try {
+                const r = await fetch(API + '/status');
+                const d = await r.json();
+                const badge = document.getElementById('cb-badge');
+                badge.textContent = d.estado;
+                badge.className = 'badge badge-' + d.estado.toLowerCase().replace('_', '-');
+                document.getElementById('stat-cb').textContent = d.estado;
+            } catch(e) {}
+        }
+
+        async function refreshNodos() {
+            try {
+                const r = await fetch(API + '/nodos');
+                const nodos = await r.json();
+                const tbody = document.getElementById('nodos-table');
+                tbody.innerHTML = nodos.map(n => {
+                    const cls = n.estado === 'ONLINE' ? 'online' : 'offline';
+                    return '<tr><td>' + n.nombre + '</td><td>' + n.host + ':' + n.puerto + '</td><td><span class="status-dot dot-' + cls + '"></span><span class="tag tag-' + cls + '">' + n.estado + '</span></td><td style="color:#8b949e">' + (n.ultima_revision || '-') + '</td></tr>';
+                }).join('');
+            } catch(e) {}
+        }
+
+        async function refreshLog() {
+            try {
+                const r = await fetch(API + '/circuit-log');
+                const logs = await r.json();
+                const div = document.getElementById('circuit-log');
+                if (logs.length === 0) { div.innerHTML = '<div style="color:#8b949e">Sin registros</div>'; return; }
+                div.innerHTML = logs.map(l => {
+                    const cls = l.estado.toLowerCase().replace('_', '-');
+                    return '<div class="log-entry"><span class="log-time">' + l.fecha + '</span><span class="tag tag-' + cls + '">' + l.estado + '</span> ' + (l.descripcion || '') + '</div>';
+                }).join('');
+            } catch(e) {}
+        }
+
+        function refreshAll() { refreshStatus(); refreshNodos(); refreshLog(); }
+        refreshAll();
+        setInterval(refreshAll, 3000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+com/pagos/common/db/CircuitLogRepository.class
+com/pagos/common/db/SqliteConfig.class
+com/pagos/common/db/EstadoNodoRepository.class

@@ -1,0 +1,14 @@
+server:
+  port: 8081
+
+app:
+  db:
+    name: orquestador.db
+
+balanceador:
+  host: localhost
+  port: 8080
+
+circuit-breaker:
+  umbral-fallos: 3
+  tiempo-espera-segundos: 10

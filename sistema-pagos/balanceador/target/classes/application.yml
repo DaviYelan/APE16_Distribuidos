@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+app:
+  db:
+    name: balanceador.db
+
+heartbeat:
+  interval-ms: 5000
+  nodos:
+    - nombre: Pagos1
+      host: localhost
+      puerto: "9001"
+    - nombre: Pagos2
+      host: localhost
+      puerto: "9002"
+    - nombre: Pagos3
+      host: localhost
+      puerto: "9003"
